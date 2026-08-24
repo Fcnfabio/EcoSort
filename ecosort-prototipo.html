@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>EcoSort — Aprende a reciclar jugando</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5F7EF;
+    --bg-card:#FFFFFF;
+    --ink:#183A2C;
+    --ink-soft:#5B6E63;
+    --brand:#2D6A4F;
+    --brand-dark:#1B4332;
+    --lime:#8AC926;
+    --sun:#FFCA3A;
+    --coral:#FF6B6B;
+    --bin-white:#EEECE4;
+    --bin-white-ink:#3A3A34;
+    --bin-black:#2B2B2B;
+    --bin-green:#52B788;
+    --line:rgba(24,58,44,0.10);
+    --shadow:0 10px 30px rgba(24,58,44,0.10);
+    --shadow-sm:0 4px 12px rgba(24,58,44,0.08);
+    --radius:22px;
+    --radius-sm:14px;
+    --font-display:'Baloo 2', sans-serif;
+    --font-body:'Nunito Sans', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:var(--font-body);
+    background:
+      radial-gradient(700px 400px at 100% -10%, rgba(138,201,38,0.10), transparent 60%),
+      radial-gradient(600px 500px at -10% 20%, rgba(45,106,79,0.08), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    width:100%;
+    max-width:460px;
+    min-height:100vh;
+    background:var(--bg);
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  ::-webkit-scrollbar{ width:0; height:0; }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:20;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 20px 14px;
+    background:linear-gradient(180deg, var(--bg) 70%, rgba(245,247,239,0));
+  }
+  .brand{
+    display:flex; align-items:center; gap:9px;
+    font-family:var(--font-display); font-weight:700; font-size:19px;
+    color:var(--brand-dark);
+  }
+  .brand .dot{
+    width:11px; height:11px; border-radius:50%;
+    background:var(--lime);
+    box-shadow:0 0 0 4px rgba(138,201,38,0.20);
+  }
+  .streak-pill{
+    display:flex; align-items:center; gap:6px;
+    background:var(--bg-card); border:1px solid var(--line);
+    padding:7px 12px; border-radius:100px;
+    font-family:var(--font-mono); font-weight:700; font-size:13px;
+    box-shadow:var(--shadow-sm);
+  }
+
+  /* ---------- Screens ---------- */
+  .screen{ display:none; flex:1; padding:4px 20px 100px; overflow-y:auto; }
+  .screen.active{ display:block; animation:fadeUp .35s ease both; }
+  @keyframes fadeUp{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+  h1.page-title{
+    font-family:var(--font-display); font-weight:700;
+    font-size:26px; color:var(--brand-dark); margin-bottom:4px;
+  }
+  p.page-sub{ color:var(--ink-soft); font-size:14.5px; margin-bottom:20px; line-height:1.5; }
+
+  /* ---------- Home ---------- */
+  .hero-card{
+    background:linear-gradient(135deg, var(--brand-dark), var(--brand) 70%);
+    border-radius:var(--radius);
+    padding:22px 22px 20px;
+    color:#fff;
+    box-shadow:var(--shadow);
+    position:relative;
+    overflow:hidden;
+    margin-bottom:18px;
+  }
+  .hero-card::after{
+    content:"♻";
+    position:absolute; right:-10px; bottom:-30px;
+    font-size:150px; opacity:0.08; transform:rotate(-12deg);
+  }
+  .hero-greet{ font-family:var(--font-display); font-size:21px; font-weight:600; margin-bottom:2px;}
+  .hero-level{ font-size:13.5px; opacity:0.85; margin-bottom:16px;}
+  .xp-row{ display:flex; align-items:center; justify-content:space-between; font-family:var(--font-mono); font-size:12.5px; margin-bottom:6px; opacity:.92;}
+  .xp-track{ height:10px; border-radius:100px; background:rgba(255,255,255,0.20); overflow:hidden; }
+  .xp-fill{ height:100%; background:var(--sun); border-radius:100px; transition:width .6s cubic-bezier(.22,1,.36,1); }
+
+  .stat-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:20px; }
+  .stat-box{
+    background:var(--bg-card); border:1px solid var(--line); border-radius:var(--radius-sm);
+    padding:12px 8px; text-align:center; box-shadow:var(--shadow-sm);
+  }
+  .stat-box .num{ font-family:var(--font-mono); font-weight:700; font-size:17px; color:var(--brand-dark); }
+  .stat-box .lbl{ font-size:10.5px; color:var(--ink-soft); margin-top:2px; text-transform:uppercase; letter-spacing:.04em;}
+
+  .menu-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .menu-btn{
+    background:var(--bg-card); border:1px solid var(--line); border-radius:var(--radius-sm);
+    padding:16px 14px; text-align:left; cursor:pointer; box-shadow:var(--shadow-sm);
+    transition:transform .15s ease, box-shadow .15s ease; font-family:var(--font-body);
+  }
+  .menu-btn:active{ transform:scale(0.97); }
+  .menu-btn .ico{ font-size:24px; display:block; margin-bottom:8px; }
+  .menu-btn .ttl{ font-weight:800; font-size:14.5px; color:var(--ink); display:block; }
+  .menu-btn .sub{ font-size:11.5px; color:var(--ink-soft); }
+  .menu-btn.wide{ grid-column:1 / -1; display:flex; align-items:center; gap:12px; }
+  .menu-btn.wide .ico{ margin-bottom:0; }
+  .menu-btn.accent{ background:linear-gradient(135deg, var(--lime), #6FA624); border:none; }
+  .menu-btn.accent .ttl, .menu-btn.accent .sub{ color:#183A2C; }
+
+  /* ---------- Canecas ---------- */
+  .bin-card{
+    display:flex; align-items:center; gap:14px;
+    border-radius:var(--radius); padding:16px 16px;
+    margin-bottom:12px; cursor:pointer; box-shadow:var(--shadow-sm);
+    border:1px solid var(--line);
+    transition:transform .15s ease;
+  }
+  .bin-card:active{ transform:scale(0.98); }
+  .bin-swatch{
+    width:52px; height:52px; border-radius:16px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:24px;
+    box-shadow:inset 0 0 0 2px rgba(0,0,0,0.06);
+  }
+  .bin-card.white{ background:#FBFBF8; } .bin-card.white .bin-swatch{ background:var(--bin-white); }
+  .bin-card.black{ background:#F2F1EE; } .bin-card.black .bin-swatch{ background:var(--bin-black); }
+  .bin-card.green{ background:#EFF8F1; } .bin-card.green .bin-swatch{ background:var(--bin-green); }
+  .bin-name{ font-family:var(--font-display); font-weight:700; font-size:16.5px; }
+  .bin-desc{ font-size:12.5px; color:var(--ink-soft); margin-top:2px; }
+  .chev{ margin-left:auto; color:var(--ink-soft); font-size:18px; }
+
+  /* ---------- Game ---------- */
+  .game-card{
+    background:var(--bg-card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:26px 20px; text-align:center; box-shadow:var(--shadow); margin-bottom:20px;
+  }
+  .game-item-emoji{ font-size:58px; display:block; margin-bottom:10px; }
+  .game-item-name{ font-family:var(--font-display); font-weight:700; font-size:19px; }
+  .game-progress{ font-family:var(--font-mono); font-size:12px; color:var(--ink-soft); margin-top:8px; }
+
+  .bin-choices{ display:flex; flex-direction:column; gap:10px; }
+  .bin-choice{
+    display:flex; align-items:center; gap:12px;
+    border:2px solid var(--line); border-radius:var(--radius-sm);
+    padding:13px 14px; background:var(--bg-card); cursor:pointer;
+    font-family:var(--font-body); font-weight:700; font-size:14.5px;
+    transition:transform .12s ease, border-color .12s ease;
+  }
+  .bin-choice:active{ transform:scale(0.98); }
+  .bin-choice .dotcol{ width:26px; height:26px; border-radius:8px; flex-shrink:0; }
+  .bin-choice.dotwhite .dotcol{ background:var(--bin-white); box-shadow:inset 0 0 0 2px rgba(0,0,0,0.08);}
+  .bin-choice.dotblack .dotcol{ background:var(--bin-black); }
+  .bin-choice.dotgreen .dotcol{ background:var(--bin-green); }
+  .bin-choice.correct{ border-color:var(--lime); background:#F1F9E8; }
+  .bin-choice.wrong{ border-color:var(--coral); background:#FFF0F0; }
+
+  .feedback-banner{
+    display:none; border-radius:var(--radius-sm); padding:14px 16px; margin-top:14px;
+    font-size:13.5px; line-height:1.5; text-align:left;
+  }
+  .feedback-banner.show{ display:block; animation:fadeUp .3s ease both; }
+  .feedback-banner.ok{ background:#EEF8E2; border:1px solid rgba(138,201,38,0.4); }
+  .feedback-banner.bad{ background:#FFEEEC; border:1px solid rgba(255,107,107,0.4); }
+  .feedback-title{ font-family:var(--font-display); font-weight:700; font-size:15px; margin-bottom:3px; }
+  .xp-toast{
+    font-family:var(--font-mono); font-weight:700; font-size:12.5px;
+    display:inline-block; margin-top:8px; background:var(--sun); color:#3A2A00;
+    padding:3px 10px; border-radius:100px;
+  }
+
+  /* ---------- Registro reciclaje ---------- */
+  .card{
+    background:var(--bg-card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:20px; box-shadow:var(--shadow-sm); margin-bottom:16px;
+  }
+  .choice-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .chip{
+    border:2px solid var(--line); border-radius:100px; padding:9px 16px;
+    font-weight:700; font-size:13.5px; background:var(--bg-card); cursor:pointer;
+    transition:all .12s ease;
+  }
+  .chip.selected{ border-color:var(--brand); background:var(--brand); color:#fff; }
+  .primary-btn{
+    width:100%; border:none; border-radius:100px; padding:15px;
+    font-family:var(--font-display); font-weight:700; font-size:15px;
+    background:var(--brand); color:#fff; cursor:pointer; margin-top:6px;
+    box-shadow:0 8px 18px rgba(45,106,79,0.25);
+  }
+  .primary-btn:disabled{ opacity:.4; box-shadow:none; }
+  .primary-btn.ghost{ background:transparent; color:var(--brand); border:2px solid var(--brand); box-shadow:none; }
+
+  .history-item{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 0; border-bottom:1px solid var(--line);
+  }
+  .history-item:last-child{ border-bottom:none; }
+  .history-left{ display:flex; gap:10px; align-items:center; }
+  .history-ico{ font-size:20px; }
+  .history-text{ font-size:13.5px; font-weight:700; }
+  .history-date{ font-size:11px; color:var(--ink-soft); }
+  .history-pts{ font-family:var(--font-mono); font-weight:700; color:var(--brand); font-size:13px; }
+
+  /* ---------- Perfil ---------- */
+  .profile-head{ text-align:center; margin-bottom:18px; }
+  .avatar{
+    width:78px; height:78px; border-radius:50%; margin:0 auto 10px;
+    background:linear-gradient(135deg, var(--lime), var(--brand));
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display); font-weight:700; font-size:30px; color:#fff;
+    box-shadow:var(--shadow);
+  }
+  .profile-name{ font-family:var(--font-display); font-weight:700; font-size:20px; }
+  .profile-level{ color:var(--ink-soft); font-size:13px; margin-top:2px;}
+
+  .stat-list{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stat-tile{
+    background:var(--bg-card); border:1px solid var(--line); border-radius:var(--radius-sm);
+    padding:14px; box-shadow:var(--shadow-sm);
+  }
+  .stat-tile .num{ font-family:var(--font-mono); font-weight:700; font-size:19px; color:var(--brand-dark);}
+  .stat-tile .lbl{ font-size:11.5px; color:var(--ink-soft); margin-top:2px;}
+
+  .achv-row{ display:flex; gap:10px; overflow-x:auto; padding:4px 0 8px; }
+  .achv{
+    flex-shrink:0; width:84px; text-align:center; background:var(--bg-card);
+    border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px 6px;
+    box-shadow:var(--shadow-sm);
+  }
+  .achv.locked{ opacity:0.35; }
+  .achv .ico{ font-size:22px; display:block; margin-bottom:4px; }
+  .achv .nm{ font-size:9.5px; font-weight:700; line-height:1.2; }
+
+  /* ---------- Bottom nav ---------- */
+  .bottomnav{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:460px;
+    background:rgba(255,255,255,0.92); backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);
+    display:flex; justify-content:space-around; align-items:center;
+    padding:10px 8px calc(10px + env(safe-area-inset-bottom));
+    z-index:30;
+  }
+  .navbtn{
+    background:none; border:none; display:flex; flex-direction:column; align-items:center; gap:3px;
+    color:var(--ink-soft); font-size:10.5px; font-weight:700; cursor:pointer; padding:4px 8px;
+  }
+  .navbtn .ico{ font-size:19px; }
+  .navbtn.active{ color:var(--brand); }
+
+  /* ---------- Modal (caneca detail) ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(20,30,25,0.45); z-index:50;
+    display:none; align-items:flex-end; justify-content:center;
+  }
+  .modal-overlay.show{ display:flex; animation:fadeIn .2s ease both; }
+  @keyframes fadeIn{ from{opacity:0;} to{opacity:1;} }
+  .modal-sheet{
+    width:100%; max-width:460px; background:var(--bg); border-radius:26px 26px 0 0;
+    padding:22px 20px 28px; max-height:80vh; overflow-y:auto;
+    animation:slideUp .3s cubic-bezier(.22,1,.36,1) both;
+  }
+  @keyframes slideUp{ from{transform:translateY(100%);} to{transform:translateY(0);} }
+  .modal-handle{ width:40px; height:4px; background:var(--line); border-radius:100px; margin:0 auto 16px; }
+  .modal-close{
+    position:absolute; top:14px; right:20px; background:var(--bg-card); border:1px solid var(--line);
+    width:32px; height:32px; border-radius:50%; font-size:15px; cursor:pointer;
+  }
+  .item-tag-row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .item-tag{
+    background:var(--bg-card); border:1px solid var(--line); border-radius:100px;
+    padding:7px 12px; font-size:12.5px; font-weight:700; display:flex; align-items:center; gap:6px;
+  }
+
+  /* ---------- Onboarding ---------- */
+  .onboard-overlay{
+    position:fixed; inset:0; background:linear-gradient(160deg, var(--brand-dark), var(--brand));
+    z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:#fff; text-align:center; padding:32px;
+  }
+  .onboard-overlay .big-ico{ font-size:64px; margin-bottom:18px; }
+  .onboard-overlay h2{ font-family:var(--font-display); font-size:23px; margin-bottom:10px; }
+  .onboard-overlay p{ font-size:14.5px; opacity:0.85; max-width:300px; line-height:1.5; margin-bottom:26px;}
+  .dots{ display:flex; gap:6px; margin-bottom:24px; }
+  .dots span{ width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,0.3); }
+  .dots span.active{ background:var(--sun); width:20px; border-radius:100px; transition:all .25s ease; }
+  .onboard-overlay .primary-btn{ max-width:220px; background:var(--sun); color:#3A2A00; box-shadow:0 8px 20px rgba(0,0,0,0.2); }
+  .onboard-name-input{
+    width:100%; max-width:260px; padding:14px 16px; border-radius:100px; border:none;
+    text-align:center; font-family:var(--font-body); font-weight:700; font-size:15px; margin-bottom:18px;
+  }
+
+  .confetti-piece{
+    position:fixed; top:-10px; width:8px; height:14px; z-index:200; pointer-events:none;
+    animation:fall linear forwards;
+  }
+  @keyframes fall{ to{ transform:translateY(110vh) rotate(540deg); opacity:0.9; } }
+
+  .levelup-toast{
+    position:fixed; top:18px; left:50%; transform:translateX(-50%) translateY(-120%);
+    background:var(--brand-dark); color:#fff; padding:14px 20px; border-radius:16px;
+    font-family:var(--font-display); font-weight:700; font-size:14px; z-index:150;
+    box-shadow:var(--shadow); transition:transform .4s cubic-bezier(.22,1,.36,1); text-align:center;
+  }
+  .levelup-toast.show{ transform:translateX(-50%) translateY(0); }
+
+  .footnote{ font-size:11px; color:var(--ink-soft); text-align:center; margin:18px 0 4px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ===================== ONBOARDING ===================== -->
+  <div class="onboard-overlay" id="onboard">
+    <div id="ob-slides"></div>
+  </div>
+
+  <!-- ===================== TOP BAR ===================== -->
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span>EcoSort</div>
+    <div class="streak-pill">🔥 <span id="streak-count">0</span> días</div>
+  </div>
+
+  <!-- ===================== HOME ===================== -->
+  <div class="screen active" id="screen-home">
+    <div class="hero-card">
+      <div class="hero-greet">¡Hola, <span id="home-name">Fabio</span>! 👋</div>
+      <div class="hero-level">♻️ Nivel <span id="home-level">1</span> · <span id="home-level-name">Principiante</span></div>
+      <div class="xp-row"><span>XP</span><span id="xp-text">0 / 100</span></div>
+      <div class="xp-track"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box"><div class="num" id="home-points">0</div><div class="lbl">Puntos</div></div>
+      <div class="stat-box"><div class="num" id="home-classified">0</div><div class="lbl">Clasificados</div></div>
+      <div class="stat-box"><div class="num" id="home-achv">0</div><div class="lbl">Logros</div></div>
+    </div>
+
+    <div class="menu-grid">
+      <button class="menu-btn accent wide" onclick="goTo('game')">
+        <span class="ico">🎮</span>
+        <span><span class="ttl">JUGAR</span><br><span class="sub">Clasifica residuos y gana XP</span></span>
+      </button>
+      <button class="menu-btn" onclick="goTo('bins')">
+        <span class="ico">🗑️</span>
+        <span class="ttl">Canecas</span>
+        <span class="sub">Aprende qué va en cada una</span>
+      </button>
+      <button class="menu-btn" onclick="goTo('log')">
+        <span class="ico">♻️</span>
+        <span class="ttl">Mi reciclaje</span>
+        <span class="sub">Registra tu día</span>
+      </button>
+      <button class="menu-btn" onclick="goTo('profile')">
+        <span class="ico">👤</span>
+        <span class="ttl">Mi perfil</span>
+        <span class="sub">Progreso y logros</span>
+      </button>
+      <button class="menu-btn" onclick="goTo('log-history')">
+        <span class="ico">📊</span>
+        <span class="ttl">Mi historial</span>
+        <span class="sub">Tu evolución día a día</span>
+      </button>
+    </div>
+
+    <p class="footnote">"No podemos saber si realmente reciclaste. Pero podemos ayudarte a aprender, crear el hábito y confiar en ti."</p>
+  </div>
+
+  <!-- ===================== CANECAS ===================== -->
+  <div class="screen" id="screen-bins">
+    <h1 class="page-title">Conoce las canecas</h1>
+    <p class="page-sub">Toca una caneca para explorar qué residuos van en ella.</p>
+    <div id="bins-list"></div>
+  </div>
+
+  <!-- ===================== JUEGO ===================== -->
+  <div class="screen" id="screen-game">
+    <h1 class="page-title">¿Dónde va? 🎯</h1>
+    <p class="page-sub">Selecciona la caneca correcta para este residuo.</p>
+
+    <div class="game-card">
+      <span class="game-item-emoji" id="game-emoji">🥤</span>
+      <span class="game-item-name" id="game-name">Botella plástica</span>
+      <div class="game-progress" id="game-progress">Ronda 1</div>
+    </div>
+
+    <div class="bin-choices" id="bin-choices"></div>
+
+    <div class="feedback-banner" id="feedback">
+      <div class="feedback-title" id="feedback-title"></div>
+      <div id="feedback-text"></div>
+      <span class="xp-toast" id="feedback-xp"></span>
+    </div>
+
+    <button class="primary-btn" id="next-btn" style="display:none; margin-top:16px;" onclick="nextRound()">Siguiente residuo →</button>
+  </div>
+
+  <!-- ===================== MI RECICLAJE ===================== -->
+  <div class="screen" id="screen-log">
+    <h1 class="page-title">Mi reciclaje</h1>
+    <p class="page-sub">Registra manualmente lo que hiciste hoy. EcoSort confía en ti — nadie lo va a comprobar.</p>
+
+    <div class="card" id="log-step1">
+      <strong>¿Reciclaste hoy?</strong>
+      <div class="choice-row">
+        <button class="chip" onclick="logStep(true)">♻️ Sí, reciclé</button>
+        <button class="chip" onclick="logStep(false)">❌ No hoy</button>
+      </div>
+    </div>
+
+    <div class="card" id="log-step2" style="display:none;">
+      <strong>¿Qué tipo de residuos separaste?</strong>
+      <div class="choice-row" id="log-types"></div>
+    </div>
+
+    <div class="card" id="log-step3" style="display:none;">
+      <strong>¿Cuántas veces realizaste esta acción?</strong>
+      <div class="choice-row" id="log-times"></div>
+    </div>
+
+    <button class="primary-btn" id="log-submit" style="display:none;" onclick="submitLog()">Registrar actividad</button>
+    <div id="log-done" style="display:none;"></div>
+  </div>
+
+  <!-- ===================== HISTORIAL ===================== -->
+  <div class="screen" id="screen-log-history">
+    <h1 class="page-title">Mi historial</h1>
+    <p class="page-sub">Tus actividades más recientes, en orden.</p>
+    <div class="card" id="history-list"></div>
+  </div>
+
+  <!-- ===================== PERFIL ===================== -->
+  <div class="screen" id="screen-profile">
+    <div class="profile-head">
+      <div class="avatar" id="profile-avatar">F</div>
+      <div class="profile-name" id="profile-name">Fabio</div>
+      <div class="profile-level">♻️ Nivel <span id="profile-level">1</span> — <span id="profile-level-name">Principiante</span></div>
+    </div>
+
+    <div class="stat-list">
+      <div class="stat-tile"><div class="num" id="p-xp">0</div><div class="lbl">XP total</div></div>
+      <div class="stat-tile"><div class="num" id="p-points">0</div><div class="lbl">Puntos</div></div>
+      <div class="stat-tile"><div class="num" id="p-streak">0</div><div class="lbl">Racha (días)</div></div>
+      <div class="stat-tile"><div class="num" id="p-classified">0</div><div class="lbl">Residuos clasificados</div></div>
+      <div class="stat-tile"><div class="num" id="p-correct">0</div><div class="lbl">Respuestas correctas</div></div>
+      <div class="stat-tile"><div class="num" id="p-incorrect">0</div><div class="lbl">Respuestas incorrectas</div></div>
+    </div>
+
+    <p class="page-sub" style="margin-top:20px;">Logros</p>
+    <div class="achv-row" id="achv-list"></div>
+  </div>
+
+  <!-- ===================== BOTTOM NAV ===================== -->
+  <div class="bottomnav">
+    <button class="navbtn active" data-nav="home" onclick="goTo('home')"><span class="ico">🏠</span>Inicio</button>
+    <button class="navbtn" data-nav="bins" onclick="goTo('bins')"><span class="ico">🗑️</span>Canecas</button>
+    <button class="navbtn" data-nav="game" onclick="goTo('game')"><span class="ico">🎮</span>Jugar</button>
+    <button class="navbtn" data-nav="log" onclick="goTo('log')"><span class="ico">♻️</span>Registrar</button>
+    <button class="navbtn" data-nav="profile" onclick="goTo('profile')"><span class="ico">👤</span>Perfil</button>
+  </div>
+
+  <!-- ===================== MODAL CANECA ===================== -->
+  <div class="modal-overlay" id="bin-modal" onclick="closeModalBg(event)">
+    <div class="modal-sheet" style="position:relative;">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div class="modal-handle"></div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="levelup-toast" id="levelup-toast"></div>
+</div>
+
+<script>
+/* ======================================================================
+   ESTADO (en memoria — en producción esto vive en el backend, ver
+   sección "Sistema de puntos / XP" de la Fase 1 de arquitectura)
+====================================================================== */
+const state = {
+  name: "Fabio",
+  level: 1,
+  xp: 0,
+  points: 0,
+  streak: 0,
+  classified: 0,
+  correct: 0,
+  incorrect: 0,
+  achievements: [],
+  history: []
+};
+
+const LEVELS = [
+  {level:1,  xp:0,    name:"Principiante"},
+  {level:2,  xp:100,  name:"Aprendiz"},
+  {level:3,  xp:250,  name:"Reciclador"},
+  {level:4,  xp:450,  name:"Reciclador+"},
+  {level:5,  xp:700,  name:"Reciclador experto"},
+  {level:6,  xp:1000, name:"Reciclador experto+"},
+  {level:7,  xp:1400, name:"Eco defensor"},
+  {level:8,  xp:1900, name:"Eco defensor+"},
+  {level:9,  xp:2500, name:"Guardián en formación"},
+  {level:10, xp:3200, name:"Guardián del planeta"},
+];
+
+const ACHIEVEMENTS = [
+  {code:"first_step",  ico:"🏆", name:"Primer paso",   cond: s => s.classified >= 1},
+  {code:"recycler_50", ico:"♻️", name:"Reciclador",    cond: s => s.correct >= 10},
+  {code:"streak_7",    ico:"🔥", name:"Constante",     cond: s => s.streak >= 3},
+  {code:"guardian",    ico:"🌎", name:"Guardián",      cond: s => s.level >= 5},
+  {code:"logger",      ico:"📚", name:"Registrador",   cond: s => s.history.length >= 3},
+];
+
+/* ---------- Canecas (sistema colombiano — Res. 2184 de 2019) ---------- */
+const BINS = {
+  white: {
+    key:"white", color:"white", name:"Caneca blanca", icon:"♻️",
+    desc:"Residuos aprovechables",
+    detail:"Aquí van los residuos que se pueden reciclar y transformar en nuevos productos: plástico, papel, cartón, vidrio y metales limpios y secos.",
+    allowed:[
+      {ico:"🍾", name:"Botella plástica"}, {ico:"🥫", name:"Lata de aluminio"},
+      {ico:"📦", name:"Caja de cartón"}, {ico:"📰", name:"Periódico"},
+      {ico:"🫙", name:"Botella de vidrio"}, {ico:"📖", name:"Revista"},
+    ],
+    excluded:[{ico:"🍕", name:"Cartón con grasa"}, {ico:"🧻", name:"Papel higiénico usado"}]
+  },
+  black: {
+    key:"black", color:"black", name:"Caneca negra", icon:"🗑️",
+    desc:"Residuos no aprovechables",
+    detail:"Aquí van los residuos que no se pueden reciclar ni transformar: servilletas usadas, icopor sucio, colillas de cigarrillo, pañales y papel higiénico.",
+    allowed:[
+      {ico:"🧻", name:"Papel higiénico usado"}, {ico:"🚬", name:"Colillas de cigarrillo"},
+      {ico:"👶", name:"Pañal usado"}, {ico:"🍽️", name:"Icopor sucio"},
+      {ico:"🍬", name:"Envoltura de dulce"}, {ico:"🩹", name:"Curitas"},
+    ],
+    excluded:[{ico:"🍾", name:"Botella plástica limpia"}, {ico:"🌱", name:"Cáscara de fruta"}]
+  },
+  green: {
+    key:"green", color:"green", name:"Caneca verde", icon:"🌱",
+    desc:"Residuos orgánicos",
+    detail:"Aquí van los residuos biodegradables que se pueden convertir en compost: restos de comida, cáscaras, café molido y residuos de jardín.",
+    allowed:[
+      {ico:"🍌", name:"Cáscara de fruta"}, {ico:"🥚", name:"Cáscara de huevo"},
+      {ico:"☕", name:"Café molido"}, {ico:"🍂", name:"Hojas y ramas"},
+      {ico:"🍞", name:"Restos de pan"}, {ico:"🥕", name:"Restos de verdura"},
+    ],
+    excluded:[{ico:"🥫", name:"Lata de aluminio"}, {ico:"🧴", name:"Envase plástico"}]
+  }
+};
+
+/* ---------- Banco de residuos para el juego ---------- */
+const ITEMS = [
+  {ico:"🍾", name:"Botella plástica", bin:"white"},
+  {ico:"🥫", name:"Lata de aluminio", bin:"white"},
+  {ico:"📦", name:"Caja de cartón", bin:"white"},
+  {ico:"📰", name:"Periódico", bin:"white"},
+  {ico:"🫙", name:"Botella de vidrio", bin:"white"},
+  {ico:"🧻", name:"Papel higiénico usado", bin:"black"},
+  {ico:"🚬", name:"Colilla de cigarrillo", bin:"black"},
+  {ico:"👶", name:"Pañal usado", bin:"black"},
+  {ico:"🍽️", name:"Icopor sucio", bin:"black"},
+  {ico:"🩹", name:"Curita usada", bin:"black"},
+  {ico:"🍌", name:"Cáscara de banano", bin:"green"},
+  {ico:"🥚", name:"Cáscara de huevo", bin:"green"},
+  {ico:"☕", name:"Café molido", bin:"green"},
+  {ico:"🍂", name:"Hojas secas", bin:"green"},
+  {ico:"🥕", name:"Restos de verdura", bin:"green"},
+];
+
+let currentItem = null;
+let lastItemIdx = -1;
+let round = 1;
+let answered = false;
+
+/* ======================================================================
+   NAVEGACIÓN
+====================================================================== */
+function goTo(screen){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + screen).classList.add('active');
+  document.querySelectorAll('.navbtn').forEach(b => b.classList.remove('active'));
+  const nb = document.querySelector('.navbtn[data-nav="'+screen+'"]');
+  if(nb) nb.classList.add('active');
+  if(screen === 'log-history') renderHistory();
+  if(screen === 'profile') renderProfile();
+  if(screen === 'log') resetLogFlow();
+  window.scrollTo(0,0);
+}
+
+/* ======================================================================
+   ONBOARDING
+====================================================================== */
+const OB_SLIDES = [
+  {ico:"♻️", title:"Aprende qué va en cada caneca", text:"Descubre el sistema de separación de residuos que se usa en Colombia."},
+  {ico:"🎮", title:"Pon a prueba tus conocimientos", text:"Clasifica residuos, gana XP y sube de nivel jugando."},
+  {ico:"📋", title:"Registra tus hábitos", text:"Cuéntale a EcoSort si reciclaste hoy. Confiamos en tu palabra."},
+  {ico:"🏆", title:"Gana XP y desbloquea logros", text:"Mantén tu racha activa y desbloquea insignias especiales."},
+];
+let obIndex = 0;
+function renderOnboarding(){
+  const wrap = document.getElementById('ob-slides');
+  if(obIndex < OB_SLIDES.length){
+    const s = OB_SLIDES[obIndex];
+    wrap.innerHTML = `
+      <div class="big-ico">${s.ico}</div>
+      <h2>${s.title}</h2>
+      <p>${s.text}</p>
+      <div class="dots">${OB_SLIDES.map((_,i)=>`<span class="${i===obIndex?'active':''}"></span>`).join('')}</div>
+      <button class="primary-btn" onclick="obIndex++; renderOnboarding()">${obIndex===OB_SLIDES.length-1 ? '¡Vamos! →' : 'Siguiente →'}</button>
+    `;
+  } else {
+    wrap.innerHTML = `
+      <div class="big-ico">👋</div>
+      <h2>¿Cómo te llamas?</h2>
+      <p>Así te vamos a saludar cada vez que abras EcoSort.</p>
+      <input class="onboard-name-input" id="ob-name-input" placeholder="Tu nombre" value="Fabio">
+      <button class="primary-btn" onclick="finishOnboarding()">Convertirme en reciclador ♻️</button>
+    `;
+  }
+}
+function finishOnboarding(){
+  const v = document.getElementById('ob-name-input').value.trim();
+  if(v) state.name = v;
+  document.getElementById('onboard').style.display = 'none';
+  updateHomeHeader();
+  goTo('home');
+}
+
+/* ======================================================================
+   XP / NIVELES / LOGROS
+====================================================================== */
+function levelInfo(level){ return LEVELS.find(l => l.level === level) || LEVELS[LEVELS.length-1]; }
+function nextLevelInfo(level){ return LEVELS.find(l => l.level === level+1); }
+
+function addXP(amount){
+  state.xp += amount;
+  const cur = levelInfo(state.level);
+  const nxt = nextLevelInfo(state.level);
+  if(nxt && state.xp >= nxt.xp){
+    state.level = nxt.level;
+    showLevelUp(nxt);
+  }
+  checkAchievements();
+  updateHomeHeader();
+}
+
+function addPoints(amount){ state.points += amount; updateHomeHeader(); }
+
+function showLevelUp(nxt){
+  const t = document.getElementById('levelup-toast');
+  t.textContent = `🎉 ¡Subiste de nivel! Ahora eres "${nxt.name}"`;
+  t.classList.add('show');
+  launchConfetti();
+  setTimeout(()=> t.classList.remove('show'), 2600);
+}
+
+function checkAchievements(){
+  ACHIEVEMENTS.forEach(a => {
+    if(!state.achievements.includes(a.code) && a.cond(state)){
+      state.achievements.push(a.code);
+    }
+  });
+}
+
+function launchConfetti(){
+  const colors = ['#8AC926','#FFCA3A','#2D6A4F','#FF6B6B'];
+  for(let i=0;i<26;i++){
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.left = Math.random()*100 + 'vw';
+    p.style.background = colors[Math.floor(Math.random()*colors.length)];
+    p.style.animationDuration = (2 + Math.random()*1.5) + 's';
+    p.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    document.body.appendChild(p);
+    setTimeout(()=> p.remove(), 3600);
+  }
+}
+
+/* ======================================================================
+   HOME
+====================================================================== */
+function updateHomeHeader(){
+  document.getElementById('home-name').textContent = state.name;
+  document.getElementById('home-level').textContent = state.level;
+  document.getElementById('home-level-name').textContent = levelInfo(state.level).name;
+  document.getElementById('home-points').textContent = state.points;
+  document.getElementById('home-classified').textContent = state.classified;
+  document.getElementById('home-achv').textContent = state.achievements.length;
+  document.getElementById('streak-count').textContent = state.streak;
+
+  const cur = levelInfo(state.level);
+  const nxt = nextLevelInfo(state.level);
+  const span = nxt ? nxt.xp - cur.xp : 1;
+  const progressed = nxt ? state.xp - cur.xp : span;
+  const pct = nxt ? Math.min(100, Math.round((progressed/span)*100)) : 100;
+  document.getElementById('xp-fill').style.width = pct + '%';
+  document.getElementById('xp-text').textContent = nxt ? `${progressed} / ${span} XP` : `${state.xp} XP (nivel máx.)`;
+}
+
+/* ======================================================================
+   CANECAS
+====================================================================== */
+function renderBinsList(){
+  const wrap = document.getElementById('bins-list');
+  wrap.innerHTML = Object.values(BINS).map(b => `
+    <div class="bin-card ${b.color}" onclick="openBinModal('${b.key}')">
+      <div class="bin-swatch">${b.icon}</div>
+      <div>
+        <div class="bin-name">${b.name}</div>
+        <div class="bin-desc">${b.desc}</div>
+      </div>
+      <div class="chev">›</div>
+    </div>
+  `).join('');
+}
+
+function openBinModal(key){
+  const b = BINS[key];
+  document.getElementById('modal-body').innerHTML = `
+    <div class="bin-swatch" style="width:64px;height:64px;font-size:30px;margin-bottom:12px;">${b.icon}</div>
+    <div class="bin-name" style="font-size:20px;">${b.name}</div>
+    <p class="page-sub" style="margin:8px 0 4px;">${b.detail}</p>
+    <strong style="font-size:13px;">✅ Sí van aquí</strong>
+    <div class="item-tag-row">${b.allowed.map(i=>`<div class="item-tag">${i.ico} ${i.name}</div>`).join('')}</div>
+    <strong style="font-size:13px; display:block; margin-top:16px;">🚫 No van aquí</strong>
+    <div class="item-tag-row">${b.excluded.map(i=>`<div class="item-tag">${i.ico} ${i.name}</div>`).join('')}</div>
+  `;
+  document.getElementById('bin-modal').classList.add('show');
+}
+function closeModal(){ document.getElementById('bin-modal').classList.remove('show'); }
+function closeModalBg(e){ if(e.target.id === 'bin-modal') closeModal(); }
+
+/* ======================================================================
+   JUEGO — "¿Dónde va?"
+====================================================================== */
+function pickItem(){
+  let idx;
+  do { idx = Math.floor(Math.random()*ITEMS.length); } while(idx === lastItemIdx && ITEMS.length > 1);
+  lastItemIdx = idx;
+  return ITEMS[idx];
+}
+
+function renderGameRound(){
+  answered = false;
+  currentItem = pickItem();
+  document.getElementById('game-emoji').textContent = currentItem.ico;
+  document.getElementById('game-name').textContent = currentItem.name;
+  document.getElementById('game-progress').textContent = 'Ronda ' + round;
+
+  const order = ['white','black','green'].sort(()=>Math.random()-0.5);
+  document.getElementById('bin-choices').innerHTML = order.map(k => {
+    const b = BINS[k];
+    return `<div class="bin-choice dot${b.color}" data-bin="${k}" onclick="answerGame('${k}')">
+      <div class="dotcol"></div>${b.name}
+    </div>`;
+  }).join('');
+
+  document.getElementById('feedback').classList.remove('show','ok','bad');
+  document.getElementById('next-btn').style.display = 'none';
+}
+
+function answerGame(chosenBin){
+  if(answered) return;
+  answered = true;
+  const isCorrect = chosenBin === currentItem.bin;
+  state.classified++;
+
+  document.querySelectorAll('.bin-choice').forEach(el => {
+    if(el.dataset.bin === currentItem.bin) el.classList.add('correct');
+    else if(el.dataset.bin === chosenBin) el.classList.add('wrong');
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.classList.add('show');
+  if(isCorrect){
+    state.correct++;
+    fb.classList.add('ok');
+    document.getElementById('feedback-title').textContent = '🎉 ¡Correcto!';
+    document.getElementById('feedback-text').textContent = `${currentItem.name} corresponde a la ${BINS[currentItem.bin].name.toLowerCase()}.`;
+    document.getElementById('feedback-xp').textContent = '+10 XP · +10 puntos';
+    addXP(10); addPoints(10);
+  } else {
+    state.incorrect++;
+    fb.classList.add('bad');
+    document.getElementById('feedback-title').textContent = '❌ No exactamente';
+    document.getElementById('feedback-text').textContent = `Este residuo debe ir en la ${BINS[currentItem.bin].name.toLowerCase()}: ${BINS[currentItem.bin].desc.toLowerCase()}.`;
+    document.getElementById('feedback-xp').textContent = '+2 XP por intentarlo';
+    addXP(2);
+  }
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function nextRound(){ round++; renderGameRound(); }
+
+/* ======================================================================
+   MI RECICLAJE
+====================================================================== */
+let logSelectedTypes = [];
+let logSelectedTimes = null;
+let logDidRecycle = null;
+
+const TYPE_OPTIONS = [
+  {key:'plastico', ico:'♻️', name:'Plástico'},
+  {key:'papel', ico:'📄', name:'Papel/cartón'},
+  {key:'metal', ico:'🥫', name:'Metal'},
+  {key:'vidrio', ico:'🍾', name:'Vidrio'},
+  {key:'organicos', ico:'🌱', name:'Orgánicos'},
+  {key:'otros', ico:'🗑️', name:'Otros'},
+];
+
+function resetLogFlow(){
+  logSelectedTypes = []; logSelectedTimes = null; logDidRecycle = null;
+  document.getElementById('log-step1').style.display = 'block';
+  document.getElementById('log-step2').style.display = 'none';
+  document.getElementById('log-step3').style.display = 'none';
+  document.getElementById('log-submit').style.display = 'none';
+  document.getElementById('log-done').style.display = 'none';
+}
+
+function logStep(didRecycle){
+  logDidRecycle = didRecycle;
+  if(!didRecycle){
+    state.history.unshift({date: todayLabel(), text:'Registraste: no reciclaste hoy', ico:'📋', pts:0});
+    document.getElementById('log-step1').innerHTML = `<strong>Gracias por ser honesto.</strong><p class="page-sub" style="margin:8px 0 0;">Mañana es un nuevo día para retomar el hábito. ¡Tú puedes!</p>`;
+    return;
+  }
+  document.getElementById('log-step2').style.display = 'block';
+  document.getElementById('log-types').innerHTML = TYPE_OPTIONS.map(t =>
+    `<button class="chip" data-type="${t.key}" onclick="toggleType('${t.key}', this)">${t.ico} ${t.name}</button>`
+  ).join('');
+}
+
+function toggleType(key, el){
+  el.classList.toggle('selected');
+  if(logSelectedTypes.includes(key)) logSelectedTypes = logSelectedTypes.filter(k => k !== key);
+  else logSelectedTypes.push(key);
+
+  if(logSelectedTypes.length > 0 && document.getElementById('log-step3').style.display === 'none'){
+    document.getElementById('log-step3').style.display = 'block';
+    document.getElementById('log-times').innerHTML = ['1','2','3','4','5+'].map(n =>
+      `<button class="chip" onclick="selectTimes('${n}', this)">${n}</button>`
+    ).join('');
+  }
+}
+
+function selectTimes(n, el){
+  document.querySelectorAll('#log-times .chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  logSelectedTimes = n;
+  document.getElementById('log-submit').style.display = 'block';
+}
+
+function submitLog(){
+  state.streak += 1;
+  addPoints(25);
+  state.history.unshift({
+    date: todayLabel(),
+    text: `Registraste reciclaje (${logSelectedTypes.length} tipo${logSelectedTypes.length>1?'s':''}, ${logSelectedTimes}x)`,
+    ico:'♻️', pts:25
+  });
+  checkAchievements();
+  updateHomeHeader();
+
+  document.getElementById('log-step1').style.display = 'none';
+  document.getElementById('log-step2').style.display = 'none';
+  document.getElementById('log-step3').style.display = 'none';
+  document.getElementById('log-submit').style.display = 'none';
+  document.getElementById('log-done').style.display = 'block';
+  document.getElementById('log-done').innerHTML = `
+    <div class="card" style="text-align:center;">
+      <div style="font-size:34px;">🎉</div>
+      <strong>¡Buen trabajo, ${state.name}!</strong>
+      <p class="page-sub" style="margin:8px 0 16px;">Has ganado <strong>+25 puntos</strong> por registrar tu actividad.</p>
+      <button class="primary-btn ghost" onclick="goTo('home')">Volver al inicio</button>
+    </div>
+  `;
+  launchConfetti();
+}
+
+function todayLabel(){
+  const d = new Date();
+  const opts = {day:'numeric', month:'long'};
+  return d.toLocaleDateString('es-CO', opts);
+}
+
+/* ======================================================================
+   HISTORIAL
+====================================================================== */
+function renderHistory(){
+  const wrap = document.getElementById('history-list');
+  if(state.history.length === 0){
+    wrap.innerHTML = `<p class="page-sub" style="margin:0;">Aún no tienes actividades registradas. Ve a "Mi reciclaje" para empezar.</p>`;
+    return;
+  }
+  wrap.innerHTML = state.history.map(h => `
+    <div class="history-item">
+      <div class="history-left">
+        <span class="history-ico">${h.ico}</span>
+        <div>
+          <div class="history-text">${h.text}</div>
+          <div class="history-date">${h.date}</div>
+        </div>
+      </div>
+      <div class="history-pts">${h.pts > 0 ? '+'+h.pts : ''}</div>
+    </div>
+  `).join('');
+}
+
+/* ======================================================================
+   PERFIL
+====================================================================== */
+function renderProfile(){
+  document.getElementById('profile-avatar').textContent = state.name.charAt(0).toUpperCase();
+  document.getElementById('profile-name').textContent = state.name;
+  document.getElementById('profile-level').textContent = state.level;
+  document.getElementById('profile-level-name').textContent = levelInfo(state.level).name;
+  document.getElementById('p-xp').textContent = state.xp;
+  document.getElementById('p-points').textContent = state.points;
+  document.getElementById('p-streak').textContent = state.streak;
+  document.getElementById('p-classified').textContent = state.classified;
+  document.getElementById('p-correct').textContent = state.correct;
+  document.getElementById('p-incorrect').textContent = state.incorrect;
+
+  document.getElementById('achv-list').innerHTML = ACHIEVEMENTS.map(a => {
+    const unlocked = state.achievements.includes(a.code);
+    return `<div class="achv ${unlocked ? '' : 'locked'}"><span class="ico">${a.ico}</span><span class="nm">${a.name}</span></div>`;
+  }).join('');
+}
+
+/* ======================================================================
+   INIT
+====================================================================== */
+renderOnboarding();
+renderBinsList();
+renderGameRound();
+updateHomeHeader();
+</script>
+</body>
+</html>
